@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <title>AGY 控制台｜手機監看與模型切換</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5"/>
+            <path d="M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <h1 class="brand-title">AGY 控制台</h1>
+          <p class="brand-sub" id="subtitleText">唯讀監看・Issue #7</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="icon-btn" id="refreshBtn" aria-label="立即重新整理快照" title="立即更新">
+          <svg class="refresh-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <polyline points="21 3 21 9 15 9"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="settingsBtn" aria-label="開啟設定" title="設定">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="bannerStack" class="banner-stack" aria-live="polite"></div>
+
+    <!-- Primary Monitoring 1: Status & Active Model -->
+    <section class="card hero-card" aria-label="主機在線與目前模型">
+      <div class="hero-top">
+        <div class="status-pill" id="statusPill" data-state="loading">
+          <span class="status-symbol" id="statusSymbol" aria-hidden="true">●</span>
+          <span id="statusLabel">連線讀取中…</span>
+        </div>
+        <div class="meta-age tabular" id="snapshotAgeText">檢查中…</div>
+      </div>
+
+      <div class="hero-model">
+        <div class="hero-model-kicker">
+          <span>目前預設模型</span>
+          <span class="pool-tag" id="activePoolTag">—</span>
+        </div>
+        <div class="hero-model-main">
+          <span class="model-alias-big" id="activeModelAlias">—</span>
+          <span class="model-role-chip" id="activeModelRole" hidden></span>
+        </div>
+        <div class="hero-model-sub" id="activeModelLabel">等待快照載入…</div>
+      </div>
+
+      <div class="active-task-bar" id="activeTaskBar" hidden>
+        <div class="task-pulse" aria-hidden="true"></div>
+        <div class="task-info">
+          <strong id="activeTaskTitle">執行任務中</strong>
+          <span class="tabular" id="activeTaskElapsed">已耗時 0 秒</span>
+        </div>
+        <button type="button" class="mini-copy-btn" data-copy-cmd="/status">複製 /status</button>
+      </div>
+
+      <div class="hero-foot">
+        <p class="liveness-hint" id="livenessHint">事件驅動快照（非即時心跳）</p>
+        <div class="hero-pills">
+          <span class="micro-pill" id="engineBadge">引擎：—</span>
+          <span class="micro-pill tabular" id="sessionCountBadge">續聊：—</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Primary Monitoring 2: Dual-Pool Quota Gauges -->
+    <section class="section" aria-label="雙池額度儀表">
+      <div class="section-head">
+        <h2 class="section-title">雙池剩餘額度</h2>
+        <button type="button" class="text-action-btn" data-copy-cmd="/usage">複製 /usage</button>
+      </div>
+      <div class="quota-grid" id="quotaGrid">
+        <div class="card skeleton-card">載入雙池額度中…</div>
+      </div>
+    </section>
+
+    <!-- Secondary Control 1: Top-3 Pinned Quick Switch (1-Tap Copy) -->
+    <section class="section switch-section" aria-label="切換模型">
+      <div class="section-head">
+        <div class="section-title-group">
+          <h2 class="section-title">常用切換（1 點複製）</h2>
+          <p class="section-desc" id="copyModeHint">點一下即複製 /model 指令，切回 Telegram 貼上送出</p>
+        </div>
+      </div>
+
+      <div class="pinned-grid" id="pinnedGrid"></div>
+
+      <!-- Secondary Control 2: Two-Level Menu (Level 1 Family -> Level 2 Effort, Clicks <= 2) -->
+      <div class="two-level-box card" aria-label="更多模型二級選單">
+        <div class="two-level-head">
+          <span class="two-level-label">更多模型（先選家族 → 再選思考程度）</span>
+          <span class="two-level-step" id="twoLevelStepHint">點擊 ≤ 2 次</span>
+        </div>
+
+        <div class="family-grid" id="familyGrid" role="tablist" aria-label="模型家族"></div>
+
+        <div class="effort-panel" id="effortPanel" hidden>
+          <div class="effort-panel-head">
+            <span class="effort-panel-title" id="effortPanelTitle">選擇思考程度</span>
+            <button type="button" class="collapse-btn" id="collapseFamilyBtn" aria-label="收合二級選單">收合 ▴</button>
+          </div>
+          <div class="effort-groups" id="effortGroups"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Progressive Disclosure 1: Zero-Cost Quick Commands -->
+    <details class="card fold-card" id="quickDetails">
+      <summary class="fold-summary">
+        <span>零額度快捷指令（/ping・/usage・/status・/reset）</span>
+        <span class="fold-chevron" aria-hidden="true">▾</span>
+      </summary>
+      <div class="fold-body">
+        <div class="quick-grid" id="quickGrid"></div>
+      </div>
+    </details>
+
+    <!-- Progressive Disclosure 2: Diagnostics -->
+    <details class="card fold-card" id="diagDetails">
+      <summary class="fold-summary">
+        <span>進階診斷（Skills・ETag 快取・原始快照 JSON）</span>
+        <span class="fold-chevron" aria-hidden="true">▾</span>
+      </summary>
+      <div class="fold-body">
+        <div class="diag-row">
+          <span class="diag-label">已啟用 Skills</span>
+          <div class="skills-wrap" id="skillsWrap">—</div>
+        </div>
+        <div class="diag-row">
+          <span class="diag-label">同步資訊</span>
+          <div class="diag-meta tabular" id="diagMeta">—</div>
+        </div>
+        <pre class="raw-json" id="rawJsonPre">{}</pre>
+      </div>
+    </details>
+
+    <footer class="app-footer">
+      <span>AGY 唯讀控制台・不寫回後端</span>
+      <span id="autoRefreshIndicator" class="tabular">每 30 秒自動檢查</span>
+    </footer>
+  </div>
+
+  <div class="toast" id="copyToast" role="status" aria-live="polite" hidden>
+    <div class="toast-icon" aria-hidden="true">✓</div>
+    <div class="toast-content">
+      <div class="toast-title" id="toastTitle">已複製到剪貼簿</div>
+      <code class="toast-code" id="toastCode">/model pro high</code>
+    </div>
+  </div>
+
+  <dialog class="sheet-dialog" id="manualCopyDialog">
+    <form method="dialog" class="sheet-inner">
+      <div class="sheet-head">
+        <h3>手動複製指令</h3>
+        <button type="submit" class="icon-btn" aria-label="關閉">✕</button>
+      </div>
+      <p class="sheet-desc">目前瀏覽器限制自動剪貼簿，請長按或全選下方指令複製：</p>
+      <textarea id="manualCopyArea" class="manual-textarea" readonly rows="2"></textarea>
+      <button type="submit" class="primary-btn">完成關閉</button>
+    </form>
+  </dialog>
+
+  <dialog class="sheet-dialog" id="settingsDialog">
+    <form method="dialog" class="sheet-inner" id="settingsForm">
+      <div class="sheet-head">
+        <h3>控制台設定</h3>
+        <button type="submit" class="icon-btn" aria-label="關閉設定">✕</button>
+      </div>
+
+      <label class="field">
+        <span class="field-label">Telegram 機器人名稱（讓群組 @ 提及生效）</span>
+        <div class="input-prefix-wrap">
+          <span class="input-prefix">@</span>
+          <input
+            type="text"
+            id="botUsernameInput"
+            class="field-input"
+            placeholder="例如：my_home_agy_bot"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+          />
+        </div>
+        <span class="field-help">填寫後一鍵複製會自動產出 <code>/model@機器人名稱 代號</code>；留空則套用伺服器預設。</span>
+      </label>
+
+      <div class="field">
+        <span class="field-label">外觀主題</span>
+        <div class="segmented" id="themeSegmented">
+          <button type="button" class="seg-btn" data-theme-choice="dark">深色駕駛艙</button>
+          <button type="button" class="seg-btn" data-theme-choice="light">淺色日光</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">自動檢查快照頻率（頁籤隱藏時自動暫停）</span>
+        <div class="segmented" id="pollSegmented">
+          <button type="button" class="seg-btn" data-poll-ms="30000">30 秒</button>
+          <button type="button" class="seg-btn" data-poll-ms="60000">60 秒</button>
+          <button type="button" class="seg-btn" data-poll-ms="0">僅手動</button>
+        </div>
+      </div>
+
+      <button type="button" class="primary-btn" id="saveSettingsBtn">儲存並套用</button>
+    </form>
+  </dialog>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

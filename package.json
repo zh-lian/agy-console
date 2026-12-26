@@ -1,0 +1,14 @@
+{
+  "name": "agy-mobile-cockpit",
+  "version": "2.0.0",
+  "description": "Read-only mobile telemetry cockpit & /model command stager for Antigravity (GitHub Issue #7 Read Model)",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}
